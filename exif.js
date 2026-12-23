@@ -1,11 +1,11 @@
 // Reads the few EXIF fields the journal needs from the start of a JPEG.
-// parseExif(ArrayBuffer) -> { time, offset, gps, orientation, thumbnail }
+// parseExif(ArrayBuffer) -> { time, offset, gps }
 // Anything missing or malformed is null; it never throws.
 //   time: "YYYY-MM-DD HH:MM:SS" as the camera's clock showed it
 //   gps:  { lat, lon } in decimal degrees
 
 function parseExif(buffer) {
-  const result = { time: null, offset: null, gps: null, orientation: null, thumbnail: null };
+  const result = { time: null, offset: null, gps: null };
   const attempt = (fn) => { try { return fn() ?? null; } catch { return null; } };
 
   const tiff = attempt(() => findTiff(new DataView(buffer)));
@@ -14,21 +14,14 @@ function parseExif(buffer) {
   const little = tiff.getUint16(0) === 0x4949;
   const main = attempt(() => readIfd(tiff, tiff.getUint32(4, little), little));
   if (!main) return result;
-  const exif = attempt(() => readIfd(tiff, main.tags.get(0x8769)[0], little));
-  const gps = attempt(() => readIfd(tiff, main.tags.get(0x8825)[0], little));
+  const exif = attempt(() => readIfd(tiff, main.get(0x8769)[0], little));
+  const gps = attempt(() => readIfd(tiff, main.get(0x8825)[0], little));
 
   // DateTimeOriginal, then DateTimeDigitized. Not DateTime: editing changes it.
-  result.time = attempt(() => toTime(exif.tags.get(0x9003))) ||
-                attempt(() => toTime(exif.tags.get(0x9004)));
-  result.offset = attempt(() => exif.tags.get(0x9011).match(/^[+-]\d\d:\d\d/)[0]);
-  result.gps = attempt(() => toGps(gps.tags));
-  result.orientation = attempt(() => main.tags.get(0x0112)[0]);
-  result.thumbnail = attempt(() => {
-    const { tags } = readIfd(tiff, main.next, little);
-    const start = tags.get(0x0201)[0];
-    const bytes = new Uint8Array(tiff.buffer, tiff.byteOffset + start, tags.get(0x0202)[0]);
-    return bytes[0] === 0xff && bytes[1] === 0xd8 ? bytes.slice() : null;
-  });
+  result.time = attempt(() => toTime(exif.get(0x9003))) ||
+                attempt(() => toTime(exif.get(0x9004)));
+  result.offset = attempt(() => exif.get(0x9011).match(/^[+-]\d\d:\d\d/)[0]);
+  result.gps = attempt(() => toGps(gps));
   return result;
 }
 
@@ -52,7 +45,7 @@ function findTiff(view) {
   return null;
 }
 
-// Returns { tags: Map(tag -> string or number[]), next: offset of the next IFD }.
+// Returns a Map of tag -> string or number[].
 function readIfd(view, offset, little) {
   if (!offset) return null;
   const sizes = { 2: 1, 3: 2, 4: 4, 5: 8 }; // ASCII, SHORT, LONG, RATIONAL
@@ -77,9 +70,7 @@ function readIfd(view, offset, little) {
     tags.set(view.getUint16(entry, little),
       type === 2 ? values.map((c) => String.fromCharCode(c)).join('').split('\0')[0] : values);
   }
-  const nextAt = offset + 2 + count * 12;
-  const next = nextAt + 4 <= view.byteLength ? view.getUint32(nextAt, little) : 0;
-  return { tags, next };
+  return tags;
 }
 
 function toTime(text) {

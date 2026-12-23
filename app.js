@@ -2,11 +2,15 @@ const picker = document.getElementById('picker');
 const statusLine = document.getElementById('status');
 const list = document.getElementById('photos');
 
-// EXIF sits at the start of a JPEG, so the full image is never loaded.
+// EXIF sits at the start of a JPEG, so reading it doesn't need the whole file.
 const HEAD_BYTES = 256 * 1024;
-const ROTATION = { 3: 180, 6: 90, 8: 270 };
+const PREVIEW_PIXELS = 320; // longest side
 
-let thumbUrls = [];
+let previewUrls = [];
+let currentPick = 0;
+
+// Clear the last choice on tap, so choosing the same photos again counts as a change.
+picker.addEventListener('click', () => { picker.value = ''; });
 
 picker.addEventListener('change', async () => {
   const files = [...picker.files];
@@ -20,17 +24,16 @@ picker.addEventListener('change', async () => {
   }
   photos.sort(byTime);
   render(photos);
-
-  picker.value = ''; // so choosing the same photos again still counts as a change
   picker.disabled = false;
+  addPreviews(photos);
 });
 
 async function readPhoto(file) {
   try {
     const head = await file.slice(0, HEAD_BYTES).arrayBuffer();
-    return { name: file.name, ...parseExif(head) };
+    return { file, name: file.name, ...parseExif(head) };
   } catch {
-    return { name: file.name, failed: true };
+    return { file, name: file.name, failed: true };
   }
 }
 
@@ -42,8 +45,8 @@ function byTime(a, b) {
 }
 
 function render(photos) {
-  thumbUrls.forEach((url) => URL.revokeObjectURL(url));
-  thumbUrls = [];
+  previewUrls.forEach((url) => URL.revokeObjectURL(url));
+  previewUrls = [];
   list.replaceChildren(...photos.map(renderPhoto));
 
   const count = (test) => photos.filter(test).length;
@@ -65,24 +68,48 @@ function renderPhoto(photo) {
     );
   }
   details.append(element('div', 'name', photo.name));
-  item.append(renderThumb(photo), details);
+  photo.thumb = element('div', 'thumb');
+  item.append(photo.thumb, details);
   return item;
 }
 
-// Uses the small preview inside the JPEG: decoding many full-size photos can crash Safari.
-function renderThumb(photo) {
-  const box = element('div', 'thumb');
-  if (!photo.thumbnail) {
-    box.append(element('span', 'missing', 'No preview'));
-    return box;
+// Fills in previews one at a time: decoding many full-size photos at once can crash Safari.
+async function addPreviews(photos) {
+  const pick = ++currentPick;
+  for (const photo of photos) {
+    const preview = await makePreview(photo.file).catch(() => null);
+    if (pick !== currentPick) return; // other photos were chosen meanwhile
+    if (!preview) {
+      photo.thumb.append(element('span', 'missing', 'No preview'));
+      continue;
+    }
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(preview);
+    img.alt = '';
+    previewUrls.push(img.src);
+    photo.thumb.append(img);
   }
-  const img = document.createElement('img');
-  img.src = URL.createObjectURL(new Blob([photo.thumbnail], { type: 'image/jpeg' }));
-  img.alt = '';
-  img.style.transform = `rotate(${ROTATION[photo.orientation] || 0}deg)`;
-  thumbUrls.push(img.src);
-  box.append(img);
-  return box;
+}
+
+// Returns a small JPEG copy of a photo. The browser turns it upright.
+async function makePreview(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = url;
+    });
+    const scale = Math.min(1, PREVIEW_PIXELS / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 function element(tag, className, text = '') {
