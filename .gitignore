@@ -1,0 +1,6 @@
+# Never commit photos
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[hH][eE][iI][cC]
+*.[nN][eE][fF]
+.DS_Store

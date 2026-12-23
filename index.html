@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Blocks all outside requests, so the browser itself keeps photos on the device. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:">
+  <title>Photo field journal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Photo field journal</h1>
+    <p>Photos are read on this device and never uploaded.</p>
+    <label class="pick">
+      <input type="file" id="picker" accept="image/jpeg" multiple>
+      <span>Choose photos</span>
+    </label>
+    <p id="status" role="status"></p>
+    <ol id="photos"></ol>
+  </main>
+  <script src="exif.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
