@@ -23,7 +23,9 @@ picker.addEventListener('change', async () => {
     photos.push(await readPhoto(file));
   }
   photos.sort(byTime);
+  photos.forEach((photo, i) => { photo.number = i + 1; });
   render(photos);
+  showOnMap(photos, highlight);
   picker.disabled = false;
   addPreviews(photos);
 });
@@ -61,16 +63,34 @@ function renderPhoto(photo) {
     details.append(element('div', 'missing', 'Could not read this file'));
   } else {
     const time = photo.time && [photo.time, photo.offset && `(UTC${photo.offset})`].filter(Boolean).join(' ');
-    const place = photo.gps && `${photo.gps.lat.toFixed(5)}, ${photo.gps.lon.toFixed(5)}`;
     details.append(
       element('div', time ? 'time' : 'missing', time || 'No time'),
-      element('div', place ? 'place' : 'missing', place || 'No location'),
+      photo.gps ? renderPlace(photo) : element('div', 'missing', 'No location'),
     );
   }
-  details.append(element('div', 'name', photo.name));
+  details.append(element('div', 'name', `${photo.number}. ${photo.name}`));
   photo.thumb = element('div', 'thumb');
   item.append(photo.thumb, details);
+  photo.item = item;
   return item;
+}
+
+// The coordinates, as a button that finds the photo's pin.
+function renderPlace(photo) {
+  const button = element('button', 'place', `${photo.gps.lat.toFixed(5)}, ${photo.gps.lon.toFixed(5)}`);
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    highlight([photo], false);
+    centreMapOn(photo);
+  });
+  return button;
+}
+
+// Marks photos in the list and, for a tapped pin, scrolls to the first of them.
+function highlight(photos, scroll = true) {
+  list.querySelectorAll('.selected').forEach((item) => item.classList.remove('selected'));
+  photos.forEach((photo) => photo.item.classList.add('selected'));
+  if (scroll) photos[0].item.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // Fills in previews one at a time: decoding many full-size photos at once can crash Safari.
