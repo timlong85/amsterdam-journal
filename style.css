@@ -6,7 +6,7 @@ body {
 main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
 h1 { margin: 0; font-size: 1.6rem; }
 
-.pick { position: relative; display: inline-block; }
+.pick { position: relative; display: inline-block; margin-right: 0.5rem; }
 .pick input { position: absolute; inset: 0; width: 100%; opacity: 0; }
 .pick span {
   display: block;
@@ -42,6 +42,16 @@ h1 { margin: 0; font-size: 1.6rem; }
   text-align: center;
   white-space: nowrap;
   box-shadow: 0 1px 4px #0008;
+}
+
+#export {
+  padding: 0.65rem 1.15rem;
+  border: 2px solid #1f5f4a;
+  border-radius: 0.6rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
 }
 
 #photos { list-style: none; margin: 0; padding: 0; }

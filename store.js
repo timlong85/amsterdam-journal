@@ -34,3 +34,13 @@ function saveEntry(photo) {
     return false;
   }
 }
+
+function allEntries() {
+  try {
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith(STORE_PREFIX))
+      .map((key) => JSON.parse(localStorage.getItem(key)));
+  } catch {
+    return [];
+  }
+}

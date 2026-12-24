@@ -112,6 +112,7 @@ function renderJournal(photo, photos) {
       other.showEntry();
     });
     saveNote.hidden = saveEntry(photo);
+    updateExportButton();
   }
 
   photo.showEntry = () => {

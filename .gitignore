@@ -4,3 +4,6 @@
 *.[hH][eE][iI][cC]
 *.[nN][eE][fF]
 .DS_Store
+
+# Never commit exported journals: they hold locations and personal notes
+field-journal*.csv

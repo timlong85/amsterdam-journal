@@ -9,7 +9,7 @@
   <title>Photo field journal</title>
   <!-- Raise ?v= in this file whenever a file it loads changes, so Safari fetches the new one. -->
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <main>
@@ -19,6 +19,7 @@
       <input type="file" id="picker" accept="image/jpeg" multiple>
       <span>Choose photos</span>
     </label>
+    <button type="button" id="export" hidden></button>
     <p id="status" role="status"></p>
     <p id="save-note" role="alert" hidden>Your last change could not be saved. Turn off Private Browsing, or free up space on the iPad.</p>
     <div id="map" hidden></div>
@@ -26,9 +27,10 @@
     <ol id="photos"></ol>
   </main>
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="exif.js?v=5"></script>
-  <script src="map.js?v=5"></script>
-  <script src="store.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="exif.js?v=6"></script>
+  <script src="map.js?v=6"></script>
+  <script src="store.js?v=6"></script>
+  <script src="app.js?v=6"></script>
+  <script src="export.js?v=6"></script>
 </body>
 </html>
