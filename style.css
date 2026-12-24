@@ -106,5 +106,6 @@ button.place {
   font-size: 1.25rem;
 }
 .rate[aria-pressed="true"] { border-color: #1f5f4a; background: #1f5f4a55; }
+#zone-note { padding: 0.6rem 0.8rem; border-radius: 0.5rem; background: #e08a2e33; }
 #save-note { padding: 0.6rem 0.8rem; border-radius: 0.5rem; background: #b3261e; color: #fff; }
 .name, .missing { opacity: 0.7; }

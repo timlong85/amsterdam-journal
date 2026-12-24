@@ -2,9 +2,8 @@ const picker = document.getElementById('picker');
 const statusLine = document.getElementById('status');
 const list = document.getElementById('photos');
 const saveNote = document.getElementById('save-note');
+const zoneNote = document.getElementById('zone-note');
 
-// EXIF sits at the start of a JPEG, so reading it doesn't need the whole file.
-const HEAD_BYTES = 256 * 1024;
 const PREVIEW_PIXELS = 320; // longest side
 
 let previewUrls = [];
@@ -23,11 +22,12 @@ picker.addEventListener('change', async () => {
     statusLine.textContent = `Reading ${photos.length + 1} of ${files.length}…`;
     photos.push(await readPhoto(file));
   }
-  photos.sort(byTime);
+  sortByMoment(photos);
   photos.forEach((photo, i) => { photo.number = i + 1; });
   photos.filter((photo) => !photo.failed).forEach((photo) => {
     photo.key = photoKey(photo);
     Object.assign(photo, loadEntry(photo.key));
+    if (isMarked(photo)) saveEntry(photo); // adds details that older versions didn't keep
   });
   render(photos);
   showOnMap(photos, highlight);
@@ -37,18 +37,47 @@ picker.addEventListener('change', async () => {
 
 async function readPhoto(file) {
   try {
-    const head = await file.slice(0, HEAD_BYTES).arrayBuffer();
-    return { file, name: file.name, ...parseExif(head) };
+    return { file, name: file.name, ...await readExif(file) };
   } catch {
     return { file, name: file.name, failed: true };
   }
 }
 
-// Earliest first; photos with no time go last; ties follow the file name.
-function byTime(a, b) {
-  if (!a.time !== !b.time) return a.time ? -1 : 1;
-  if (a.time && a.time !== b.time) return a.time < b.time ? -1 : 1;
-  return a.name.localeCompare(b.name, undefined, { numeric: true });
+// Earliest first, by the actual moment, so cameras set to different time zones
+// still fall in order. No time goes last; ties follow the file name.
+function sortByMoment(photos) {
+  // A photo that doesn't say its time zone is taken to share the others'.
+  const usual = photos.find((photo) => photo.time && photo.offset)?.offset || '+00:00';
+  const moment = ({ time, subsec, offset }) => {
+    if (!time) return Infinity;
+    const fraction = `${subsec || ''}000`.slice(0, 3);
+    return Date.parse(`${time.replace(' ', 'T')}.${fraction}${offset || usual}`) || Infinity;
+  };
+  const moments = new Map(photos.map((photo) => [photo, moment(photo)]));
+  return photos.sort((a, b) => {
+    const [x, y] = [moments.get(a), moments.get(b)];
+    if (x !== y) return x < y ? -1 : 1;
+    return a.name.localeCompare(b.name, undefined, { numeric: true });
+  });
+}
+
+// Says so when the photos' clocks were on different time zones.
+function showZones(photos) {
+  const zones = new Map();
+  photos.filter((photo) => photo.time && photo.offset).forEach((photo) => {
+    if (!zones.has(photo.offset)) zones.set(photo.offset, new Set());
+    zones.get(photo.offset).add(cameraName(photo.camera) || 'unknown camera');
+  });
+  const summary = [...zones].map(([offset, cameras]) => `UTC${offset} (${[...cameras].join(', ')})`);
+  zoneNote.hidden = zones.size < 2;
+  zoneNote.textContent = `These photos use different time zones: ${summary.join(' and ')}. ` +
+    'They are in the order they were taken, but each shows its own camera\u2019s time.';
+}
+
+function cameraName(model) {
+  if (/^NIKON Z ?5$/i.test(model)) return 'Z5';
+  if (/^iPhone/.test(model)) return 'iPhone';
+  return model;
 }
 
 function render(photos) {
@@ -56,6 +85,7 @@ function render(photos) {
   previewUrls = [];
   list.replaceChildren(...photos.map((photo) => renderPhoto(photo, photos)));
 
+  showZones(photos);
   const count = (test) => photos.filter(test).length;
   statusLine.textContent = `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}: ` +
     `${count((p) => p.time)} with a time, ${count((p) => p.gps)} with a location.`;
@@ -73,7 +103,7 @@ function renderPhoto(photo, photos) {
       photo.gps ? renderPlace(photo) : element('div', 'missing', 'No location'),
     );
   }
-  details.append(element('div', 'name', `${photo.number}. ${photo.name}`));
+  details.append(element('div', 'name', [`${photo.number}. ${photo.name}`, cameraName(photo.camera)].filter(Boolean).join(' · ')));
   if (!photo.failed) details.append(renderJournal(photo, photos));
   photo.thumb = element('div', 'thumb');
   item.append(photo.thumb, details);

@@ -25,7 +25,7 @@ function updateExportButton() {
 }
 
 function toCsv(entries) {
-  const rows = entries.sort(byTime).map(({ name, time, offset, gps, note, rating }) => {
+  const rows = sortByMoment(entries).map(({ name, time, offset, gps, note, rating }) => {
     const [date, clock] = time ? time.split(' ') : [];
     return [date, clock, offset, gps?.lat.toFixed(6), gps?.lon.toFixed(6), rating, note, name];
   });

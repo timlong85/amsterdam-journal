@@ -1,5 +1,5 @@
 // Notes and ratings, kept in this browser's storage: one entry per photo.
-// An entry also holds the photo's name, time and place, so that an export can
+// An entry also holds the photo's name, time, place and camera, so that an export can
 // list it without the photo. The photo itself is never stored.
 
 const STORE_PREFIX = 'field-journal:'; // other sites on the same github.io address share this storage
@@ -20,12 +20,19 @@ function loadEntry(key) {
   }
 }
 
+// Whether there is anything to keep for a photo.
+function isMarked({ note, rating }) {
+  return Boolean(note.trim() || rating);
+}
+
 // Returns false if the browser refused to save.
 function saveEntry(photo) {
-  const { name, time, offset, gps, note, rating } = photo;
+  const { name, time, subsec, offset, camera, note, rating } = photo;
   try {
-    if (note.trim() || rating) {
-      localStorage.setItem(photo.key, JSON.stringify({ name, time, offset, gps, note, rating }));
+    if (isMarked(photo)) {
+      // iPadOS can hand over a copy without its location: keep the one saved before.
+      const gps = photo.gps || JSON.parse(localStorage.getItem(photo.key))?.gps || null;
+      localStorage.setItem(photo.key, JSON.stringify({ name, time, subsec, offset, gps, camera, note, rating }));
     } else {
       localStorage.removeItem(photo.key);
     }
