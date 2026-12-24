@@ -28,7 +28,7 @@ h1 { margin: 0; font-size: 1.6rem; }
   height: 45vh;
   border-radius: 0.6rem;
 }
-#map.unpinned { position: static; } /* see map.js */
+#map.unpinned { position: relative; } /* see map.js */
 .pin { display: grid; place-items: center; } /* 44px tap area around the label */
 .pin span {
   min-width: 1.75rem;
