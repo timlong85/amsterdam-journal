@@ -1,6 +1,7 @@
 const picker = document.getElementById('picker');
 const statusLine = document.getElementById('status');
 const list = document.getElementById('photos');
+const saveNote = document.getElementById('save-note');
 
 // EXIF sits at the start of a JPEG, so reading it doesn't need the whole file.
 const HEAD_BYTES = 256 * 1024;
@@ -24,6 +25,10 @@ picker.addEventListener('change', async () => {
   }
   photos.sort(byTime);
   photos.forEach((photo, i) => { photo.number = i + 1; });
+  photos.filter((photo) => !photo.failed).forEach((photo) => {
+    photo.key = photoKey(photo);
+    Object.assign(photo, loadEntry(photo.key));
+  });
   render(photos);
   showOnMap(photos, highlight);
   picker.disabled = false;
@@ -49,14 +54,14 @@ function byTime(a, b) {
 function render(photos) {
   previewUrls.forEach((url) => URL.revokeObjectURL(url));
   previewUrls = [];
-  list.replaceChildren(...photos.map(renderPhoto));
+  list.replaceChildren(...photos.map((photo) => renderPhoto(photo, photos)));
 
   const count = (test) => photos.filter(test).length;
   statusLine.textContent = `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}: ` +
     `${count((p) => p.time)} with a time, ${count((p) => p.gps)} with a location.`;
 }
 
-function renderPhoto(photo) {
+function renderPhoto(photo, photos) {
   const item = document.createElement('li');
   const details = element('div', 'details');
   if (photo.failed) {
@@ -69,10 +74,53 @@ function renderPhoto(photo) {
     );
   }
   details.append(element('div', 'name', `${photo.number}. ${photo.name}`));
+  if (!photo.failed) details.append(renderJournal(photo, photos));
   photo.thumb = element('div', 'thumb');
   item.append(photo.thumb, details);
   photo.item = item;
   return item;
+}
+
+// The note field and thumbs. Every change is saved at once.
+function renderJournal(photo, photos) {
+  const row = element('div', 'journal');
+
+  const note = document.createElement('input');
+  note.type = 'text';
+  note.className = 'note';
+  note.placeholder = 'Add a note';
+  note.setAttribute('aria-label', `Note for photo ${photo.number}`);
+  note.enterKeyHint = 'done';
+  note.addEventListener('input', () => change({ note: note.value }));
+  note.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.isComposing) note.blur(); // closes the keyboard
+  });
+
+  const thumbs = [['up', '👍', 'Thumbs up'], ['down', '👎', 'Thumbs down']].map(([rating, icon, label]) => {
+    const button = element('button', 'rate', icon);
+    button.type = 'button';
+    button.setAttribute('aria-label', `${label} for photo ${photo.number}`);
+    // Tapping the chosen thumb again clears it.
+    button.addEventListener('click', () => change({ rating: photo.rating === rating ? null : rating }));
+    return { rating, button };
+  });
+
+  function change(values) {
+    // Copies of one photo share an entry, so keep them all in step.
+    photos.filter((other) => other.key === photo.key).forEach((other) => {
+      Object.assign(other, values);
+      other.showEntry();
+    });
+    saveNote.hidden = saveEntry(photo);
+  }
+
+  photo.showEntry = () => {
+    if (note.value !== photo.note) note.value = photo.note;
+    thumbs.forEach(({ rating, button }) => button.setAttribute('aria-pressed', photo.rating === rating));
+  };
+  photo.showEntry();
+  row.append(note, ...thumbs.map(({ button }) => button));
+  return row;
 }
 
 // The coordinates, as a button that finds the photo's pin.
@@ -88,6 +136,7 @@ function renderPlace(photo) {
 
 // Marks photos in the list and, for a tapped pin, scrolls to the first of them.
 function highlight(photos, scroll = true) {
+  pinMap();
   list.querySelectorAll('.selected').forEach((item) => item.classList.remove('selected'));
   photos.forEach((photo) => photo.item.classList.add('selected'));
   if (scroll) photos[0].item.scrollIntoView({ behavior: 'smooth', block: 'start' });

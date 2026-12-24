@@ -1,11 +1,12 @@
 // Reads the few EXIF fields the journal needs from the start of a JPEG.
-// parseExif(ArrayBuffer) -> { time, offset, gps }
+// parseExif(ArrayBuffer) -> { time, subsec, offset, gps, camera }
 // Anything missing or malformed is null; it never throws.
 //   time: "YYYY-MM-DD HH:MM:SS" as the camera's clock showed it
+//   subsec: digits after the second, which tell burst shots apart
 //   gps:  { lat, lon } in decimal degrees
 
 function parseExif(buffer) {
-  const result = { time: null, offset: null, gps: null };
+  const result = { time: null, subsec: null, offset: null, gps: null, camera: null };
   const attempt = (fn) => { try { return fn() ?? null; } catch { return null; } };
 
   const tiff = attempt(() => findTiff(new DataView(buffer)));
@@ -20,8 +21,10 @@ function parseExif(buffer) {
   // DateTimeOriginal, then DateTimeDigitized. Not DateTime: editing changes it.
   result.time = attempt(() => toTime(exif.get(0x9003))) ||
                 attempt(() => toTime(exif.get(0x9004)));
+  result.subsec = attempt(() => exif.get(0x9291).match(/^\d+/)[0]);
   result.offset = attempt(() => exif.get(0x9011).match(/^[+-]\d\d:\d\d/)[0]);
   result.gps = attempt(() => toGps(gps));
+  result.camera = attempt(() => main.get(0x0110).trim());
   return result;
 }
 

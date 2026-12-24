@@ -47,6 +47,21 @@ function createMap() {
     .addTo(map);
 }
 
+// With the keyboard up, a map held at the top would hide the note being typed,
+// so it scrolls away with the page instead. It is held again only once it is back
+// in view, or when asked for: jumping back at once would cover the next tap.
+function pinMap() {
+  mapBox.classList.remove('unpinned');
+}
+function pinMapIfInView() {
+  const typing = document.activeElement?.classList.contains('note');
+  if (!typing && mapBox.getBoundingClientRect().top >= 0) pinMap();
+}
+document.addEventListener('focusin', (event) => {
+  if (event.target.classList.contains('note')) mapBox.classList.add('unpinned');
+});
+document.addEventListener('scroll', pinMapIfInView, { passive: true });
+
 function position(photo) {
   return [photo.gps.lat, photo.gps.lon];
 }

@@ -9,24 +9,26 @@
   <title>Photo field journal</title>
   <!-- Raise ?v= in this file whenever a file it loads changes, so Safari fetches the new one. -->
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <main>
     <h1>Photo field journal</h1>
-    <p>Photos are read on this device and never uploaded. Map images come from OpenStreetMap, which can tell what area you are viewing.</p>
+    <p>Photos are read on this device and never uploaded. Map images come from OpenStreetMap, which can tell what area you are viewing. Notes and ratings are saved in this browser as you go.</p>
     <label class="pick">
       <input type="file" id="picker" accept="image/jpeg" multiple>
       <span>Choose photos</span>
     </label>
     <p id="status" role="status"></p>
+    <p id="save-note" role="alert" hidden>Your last change could not be saved. Turn off Private Browsing, or free up space on the iPad.</p>
     <div id="map" hidden></div>
     <p id="map-note" hidden>Some map images could not load. Pins still show the right places.</p>
     <ol id="photos"></ol>
   </main>
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="exif.js?v=3"></script>
-  <script src="map.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="exif.js?v=4"></script>
+  <script src="map.js?v=4"></script>
+  <script src="store.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
