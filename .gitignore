@@ -1,0 +1,9 @@
+# Never commit photos
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[hH][eE][iI][cC]
+*.[nN][eE][fF]
+.DS_Store
+
+# Never commit exported journals: they hold locations and personal notes
+field-journal*.csv
